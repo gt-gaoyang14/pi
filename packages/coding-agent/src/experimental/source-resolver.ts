@@ -51,12 +51,21 @@ registerHooks({
 			matchedPattern ??= alias.pattern;
 			for (const replacement of alias.replacements) {
 				const resolved = resolveSourcePath(replacement.replace("*", wildcard));
-				if (resolved) return { url: pathToFileURL(resolved).href, shortCircuit: true };
+				if (resolved) {
+					console.error(
+						`[source-resolver] ${specifier} -> ${resolved} (tsconfig path ${alias.pattern}) from ${context.parentURL ?? "unknown"}`,
+					);
+					return { url: pathToFileURL(resolved).href, shortCircuit: true };
+				}
 			}
 		}
 		if (matchedPattern) {
 			throw new Error(`Source runtime could not resolve ${specifier} through tsconfig path ${matchedPattern}`);
 		}
+		if (specifier.startsWith(".") || specifier.startsWith("/") || specifier.startsWith("node:")) {
+			return nextResolve(specifier, context);
+		}
+		console.error(`[source-resolver] ${specifier} -> nextResolve (from ${context.parentURL ?? "unknown"})`);
 		return nextResolve(specifier, context);
 	},
 });
